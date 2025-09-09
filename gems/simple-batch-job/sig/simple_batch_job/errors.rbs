@@ -1,0 +1,19 @@
+module SimpleBatchJob
+  class Error < StandardError
+  end
+
+  class AlreadyCompleted < Error
+  end
+
+  class SequenceNotDefined < Error
+  end
+
+  class InvokingWithoutBlock < Error
+  end
+
+  class ProceedWithoutOperationChunkBlock < Error
+  end
+
+  class BasePathNotSpecified < Error
+  end
+end

@@ -1,0 +1,33 @@
+module SimpleBatchJob
+end
+
+module SimpleBatchJob
+  VERSION: "0.1.0"
+end
+
+module SimpleBatchJob
+  #
+  # Usage: write as below in your Rakefile
+  # ```
+  # require "simple_batch_job/tasks"
+  # SimpleBatchJob::Tasks.new
+  # ```
+  #
+  class Tasks < Rake::TaskLib
+    @verbose: untyped
+
+    attr_accessor verbose: untyped
+
+    # options: { verbose: true/false }
+    def initialize: (?::Hash[untyped, untyped] options) -> void
+
+    def define: () -> untyped
+
+    #
+    # @param [Array<String>] files
+    # @param [String] target_dir
+    # @return [Array<String>]
+    #
+    def dest_files: (untyped files, untyped target_dir) -> untyped
+  end
+end

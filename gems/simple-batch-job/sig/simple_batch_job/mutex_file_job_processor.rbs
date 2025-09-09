@@ -1,0 +1,58 @@
+module SimpleBatchJob
+  class MutexFileJobProcessor
+    @base_path: (String | Pathname | nil)
+
+    @job: (SimpleBatchJob::JobBase | nil)
+
+    #
+    # @param [String | nil] base_path - directory path to store mutex and guard files
+    #
+    def initialize: (?base_path: (String | Pathname)?) -> void
+
+    #
+    # @return [Pathname]
+    # @raise [BasePathNotSpecified]
+    #
+    def base_path: () -> Pathname
+
+    #
+    # @return [Pathname]
+    #
+    def mutex: () -> Pathname
+
+    #
+    # @param [JobBase] job - instance of job subclass
+    # @return [Pathname]
+    #
+    def guardfile: (job: SimpleBatchJob::JobBase) -> Pathname
+
+    #
+    # @yield code block want to control excusively
+    # @yieldreturn [untyped]
+    #
+    def with_mutex: () { () -> untyped } -> untyped
+
+    #
+    # @param [JobBase] job - instance of JobBase subclass
+    # @yield [job] all code with operation and ActiveRecord recording and more
+    # @yieldparam [JobBase] job - instance of Job subclass
+    # @yieldreturn [Dry::Monads::Result<untyped>]
+    #
+    def call: (job: SimpleBatchJob::JobBase) { (job: SimpleBatchJob::JobBase) -> Dry::Monads::Result[untyped] } -> Dry::Monads::Result[untyped]
+
+    #
+    # @return [Integer | nil]
+    #
+    def prepare_mutex!: () -> (Integer | nil)
+
+    #
+    # @return [Array<String>]
+    #
+    def prepare_base_path!: () -> (Array[String] | nil)
+
+    #
+    # @return [boolish]
+    #
+    def running?: (job: SimpleBatchJob::JobBase) -> bool
+  end
+end

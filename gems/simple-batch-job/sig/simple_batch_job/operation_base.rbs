@@ -1,0 +1,50 @@
+module SimpleBatchJob
+  class OperationBase < Dry::Operation
+    self.@_job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped)
+
+    @proceeder: (?Method | Proc)
+
+    #
+    # @param [JobProcessor] job_processor - JobProcessor instance
+    #
+    def self.job_processor=: ((SimpleBatchJob::MutexFileJobProcessor | untyped) job_processor) -> void
+
+    #
+    # @return [JobProcessor] job_processor - JobProcessor instance
+    #
+    def self.processor: () -> (SimpleBatchJob::MutexFileJobProcessor | untyped)
+
+    #
+    # @param [JobBase] job_class - subclass of JobBase
+    # @param [String] message
+    # @param [boolish] reentrant
+    # @param [Organizer] organizer - organizer class
+    # @param [JobProcessor] job_processor - JobProcessor instance
+    # @return [JobExecution]
+    #
+    def self.execute: (*untyped args, job_class: Class[SimpleBatchJob::JobBase], ?message: String?, ?reentrant: bool, ?organizer: Class[SimpleBatchJob::Organizer], ?job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped)?, **untyped kwargs) -> Dry::Monads::Result[SimpleBatchJob::JobExecution]
+
+    #
+    # @param [JobBase] job - subclass of JobBase
+    # @param [JobProcessor] job_processor
+    # @return [boolish]
+    #
+    def self.running?: (job_class: Class[SimpleBatchJob::JobBase], ?job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped)?) -> bool
+
+    #
+    # @param [Method | Proc] proceeder
+    #
+    def initialize: (?proceeder: (?Method | Proc)?) -> void
+
+    #
+    # given block, execute it
+    # ( with event recording when called from organizer )
+    #
+    # @param [String] message - message for recording event
+    # @yield process chunk for next event
+    # @yieldreturn [Dry::Monads::Result<untyped>]
+    # @return [Dry::Monads::Result<untyped>]
+    #
+    def proceed!: (?message: String?) { () -> Dry::Monads::Result[untyped] } -> Dry::Monads::Result[untyped]
+  end
+end

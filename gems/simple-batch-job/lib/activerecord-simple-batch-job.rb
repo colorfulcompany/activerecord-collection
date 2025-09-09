@@ -1,0 +1,1 @@
+require_relative "activerecord-simple_batch_job"

@@ -1,0 +1,56 @@
+module SimpleBatchJob
+  class Organizer
+    @job: SimpleBatchJob::JobBase
+
+    @job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped)
+
+    @reentrant: bool
+
+    @sequence: Array[Symbol]
+
+    @last_got_event: Symbol?
+
+    @raise_error: bool
+
+    #
+    # @param [JobBase] job_class - batch job subclass
+    # @param [JobProcessor] job_processor - JobProcessor instance
+    # @param [boolish] reentrant
+    # @param [boolish] raise_error
+    #
+    def initialize: (job_class: Class[SimpleBatchJob::JobBase], job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped), ?reentrant: bool, ?raise_error: bool) -> void
+
+    attr_reader sequence: Array[Symbol]
+
+    attr_reader execution: (SimpleBatchJob::JobExecution | nil)
+
+    attr_reader reentrant: bool
+
+    attr_reader last_got_event: Symbol?
+
+    attr_reader raise_error: bool
+
+    #
+    # roles:
+    #   * wrap job operation with processor, and record first and last event
+    #   * rescue all exceptions and publish as events and store to ActiveRecord
+    #
+    # @param [OperationBase] operation - subclass of Operation
+    # @param [String] message - start message
+    # @return [Dry::Monads::Result<JobExecution>]
+    #
+    def call: (*untyped args, operation: Class[SimpleBatchJob::OperationBase], ?message: String?, **untyped kwargs) -> Dry::Monads::Result[SimpleBatchJob::JobExecution]
+
+    #
+    # responsible for event recoding with JobExecution and branching
+    # execution and skipping process when reentrant
+    #
+    # @param [String] message - message for recording event
+    # @yield process chunk for next event
+    # @yieldreturn [Dry::Monads::Result<untyped>]
+    # @return [Dry::Monads::Result<untyped>]
+    # @raise [ProceedWithoutOperationChunkBlock]
+    #
+    def proceed!: (?message: String?) { () -> Dry::Monads::Result[untyped] } -> Dry::Monads::Result[untyped]
+  end
+end

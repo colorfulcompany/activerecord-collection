@@ -1,0 +1,5 @@
+module SimpleBatchJob
+  class JobError < ActiveRecord::Base
+    alias execution batch_job_execution
+  end
+end

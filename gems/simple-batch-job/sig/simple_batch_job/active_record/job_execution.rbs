@@ -1,0 +1,58 @@
+module SimpleBatchJob
+  class JobExecution < ActiveRecord::Base
+    alias job batch_job
+
+    alias events batch_job_events
+
+    alias error batch_job_error
+
+    #
+    # @return [Dry::Monads::Result]
+    #
+    def result: () -> Dry::Monads::Result[untyped]
+
+    #
+    # @return [Symbol]
+    #
+    def current_event: () -> (Symbol | nil)
+
+    #
+    # @return [boolish]
+    #
+    def completed?: () -> bool
+
+    #
+    # @param [String | Symbol] name
+    # @param [String] message
+    # @param [Proc] block
+    # @return [JobEvent]
+    #
+    def claim_event!: (name: (String | Symbol), ?message: String?) -> SimpleBatchJob::JobbEvent
+
+    #
+    # @param [String] message
+    # @return [JobEvent]
+    #
+    def complete!: (?message: String?) -> SimpleBatchJob::JobEvent
+
+    #
+    # Record JobbEvent according to the order of the sequence defined in JobBase
+    #
+    # given block, execute it
+    #
+    # @param [String] message
+    # @yield process chunk for next event
+    # @yieldreturn [Dry::Monads::Result<untyped>]
+    # @return [Dry::Monads::Result<untyped>]
+    # @raise [AlreadyCompleted]
+    #
+    def proceed!: (?message: String?) ?{ () -> Dry::Monads::Result[untyped] } -> Dry::Monads::Result[untyped]
+
+    #
+    # @param [String | Symbol] process
+    # @param [String] content
+    # @return [JobError]
+    #
+    def error!: (process: (String | Symbol), content: String) -> SimpleBatchJob::JobError
+  end
+end

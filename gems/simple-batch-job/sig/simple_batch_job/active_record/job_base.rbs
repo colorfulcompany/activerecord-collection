@@ -1,0 +1,40 @@
+module SimpleBatchJob
+  class JobBase < ActiveRecord::Base
+    self.@_sequence: Array[Symbol]
+
+    self.@_guardfile: (String | nil)
+
+    alias executions batch_job_executions
+
+    #
+    # @param [Array<Symbol>]
+    # @param [Array<Symbol>]
+    #
+    def self.sequence=: (Array[Symbol] seq) -> Array[Symbol]
+
+    #
+    # @param [String] guardfile
+    #
+    def self.guardfile=: (String guardfile) -> String
+
+    #
+    # @return [Array<Symbol>]
+    #
+    def sequence: () -> Array[Symbol]
+
+    #
+    # @return [String]
+    #
+    def guardfile: () -> String
+
+    #
+    # @return [Symbol, nil]
+    #
+    def last_got_event: () -> (Symbol | nil)
+
+    #
+    # @return [boolish]
+    #
+    def incompleted?: () -> bool
+  end
+end
