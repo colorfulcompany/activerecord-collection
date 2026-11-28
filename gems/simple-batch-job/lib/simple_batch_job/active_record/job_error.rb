@@ -6,4 +6,3 @@ module SimpleBatchJob
     alias_method :execution, :batch_job_execution
   end
 end
-

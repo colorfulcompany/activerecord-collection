@@ -1,7 +1,7 @@
 class CreateBatchJobs < ActiveRecord::Migration[6.0]
   def change
     create_table :simple_batch_jobs do |t|
-      t.string :type, null: false, index: { unique: true }
+      t.string :type, null: false, index: {unique: true}
       t.string :description
       t.timestamps
     end
