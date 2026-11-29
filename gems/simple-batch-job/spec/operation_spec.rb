@@ -1,4 +1,5 @@
 require "spec_helper"
+require "timeout"
 
 class TestingBatchJob < SimpleBatchJob::JobBase
   self.sequence = [:abc, :def]
@@ -273,11 +274,19 @@ end
 describe "TestingSlowOperation and double execution" do
   describe "already running ( parallel )" do
     before {
-      @t = Thread.new { result = TestingSlowOperation.execute } # rubocop:disable Lint/UselessAssignment
-      sleep 0.1
+      started = Queue.new
+      allow_any_instance_of(SimpleBatchJob::JobExecution).to receive(:proceed!).and_wrap_original do |original, **kwargs, &block|
+        original.call(**kwargs) do
+          started << true
+          block.call
+        end
+      end
+      @t = Thread.new { TestingSlowOperation.execute }
+      Timeout.timeout(5) { started.pop }
     }
     after {
-      @t.kill
+      # wait for the killed thread to release the lock in its ensure
+      @t.kill.join
     }
 
     it {
