@@ -5,6 +5,7 @@
 - `JobBase#incompleted?` and `JobBase#last_got_event` now look at the job's own latest execution instead of the latest event across all jobs, so reentrant runs no longer resume from another job's progress
 - `JobExecution#completed?` checks for a `completed` event within the execution
 - completion checks no longer build `IN (... LIMIT 1)` subqueries, which MySQL / MariaDB reject
+- `JobExecution#current_event` breaks `created_at` ties by event id. Events with identical `created_at` values previously came back in an undefined order, so an earlier event could be taken as the current one; this was most likely on MySQL, where `DATETIME` columns default to second precision
 
 ### Removed
 
