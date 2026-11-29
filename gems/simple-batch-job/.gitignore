@@ -17,3 +17,8 @@ Gemfile.lock
 /tmp/
 /spec/tmp/
 /vendor/
+
+# issue management or light weight spec-driven
+
+.lean-spec/
+.peas/
