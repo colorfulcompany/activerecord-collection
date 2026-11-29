@@ -2,7 +2,7 @@ module SimpleBatchJob
   class OperationBase < Dry::Operation
     self.@_job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped)
 
-    @proceeder: (?Method | Proc)
+    @proceeder: (Method | Proc)?
 
     #
     # @param [JobProcessor] job_processor - JobProcessor instance
@@ -34,7 +34,7 @@ module SimpleBatchJob
     #
     # @param [Method | Proc] proceeder
     #
-    def initialize: (?proceeder: (?Method | Proc)?) -> void
+    def initialize: (?proceeder: (Method | Proc)?) -> void
 
     #
     # given block, execute it
