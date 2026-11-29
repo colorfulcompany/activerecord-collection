@@ -36,5 +36,12 @@ module SimpleBatchJob
     # @return [boolish]
     #
     def incompleted?: () -> bool
+
+    private
+
+    #
+    # @return [JobExecution, nil]
+    #
+    def latest_execution: () -> (SimpleBatchJob::JobExecution | nil)
   end
 end

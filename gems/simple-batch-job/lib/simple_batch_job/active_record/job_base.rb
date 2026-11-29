@@ -24,16 +24,6 @@ module SimpleBatchJob
     end
 
     #
-    # Scopes
-    #
-
-    scope :not_completed, ->(id = nil) {
-      rel = joins(batch_job_executions: :batch_job_events).merge(SimpleBatchJob::JobEvent.not_completed)
-      rel = rel.where(id: id) if id
-      rel
-    }
-
-    #
     # ClassMethods
     #
 
@@ -76,14 +66,25 @@ module SimpleBatchJob
     # @return [Symbol, nil]
     #
     def last_got_event
-      SimpleBatchJob::JobExecution.not_completed.first&.current_event
+      execution = latest_execution
+      execution.current_event if execution && !execution.completed?
     end
 
     #
     # @return [boolish]
     #
     def incompleted?
-      self.class.not_completed(id).size > 0
+      execution = latest_execution
+      !execution.nil? && !execution.completed?
+    end
+
+    private
+
+    #
+    # @return [JobExecution, nil]
+    #
+    def latest_execution
+      batch_job_executions.order(created_at: :desc, id: :desc).first
     end
   end
 end

@@ -5,6 +5,10 @@ class TestingBatchJob < SimpleBatchJob::JobBase
   self.sequence = [:abc, :def]
 end
 
+class OtherTestingBatchJob < SimpleBatchJob::JobBase
+  self.sequence = [:abc, :def]
+end
+
 class TestingOperation < SimpleBatchJob::OperationBase
   attr_reader :execution
 
@@ -265,6 +269,20 @@ describe "2 step Operation" do
       it {
         assert {
           history(@execution1).map { |_, message| message } != history(@execution2).map { |_, message| message }
+        }
+      }
+    end
+
+    describe "reentrant operation /w reentrant: true after another job completed" do
+      before {
+        TestingOperationWithFailureBlock.execute(reentrant: true)
+        TestingOperationWithSuccess.execute(job_class: OtherTestingBatchJob)
+        @execution = TestingOperationWithFailureBlock.execute(reentrant: true).failure
+      }
+
+      it {
+        assert {
+          history(@execution)[1] == ["abc", "skip until catch up with last wip execution"]
         }
       }
     end
