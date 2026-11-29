@@ -35,7 +35,7 @@ module SimpleBatchJob
     # @return [Symbol]
     #
     def current_event
-      batch_job_events.order(created_at: :desc).limit(1).first.name&.to_sym
+      batch_job_events.order(created_at: :desc, id: :desc).limit(1).first.name&.to_sym
     end
 
     #
