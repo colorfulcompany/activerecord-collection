@@ -21,14 +21,6 @@ module SimpleBatchJob
     alias_method :error, :batch_job_error
 
     #
-    # Scopes
-    #
-
-    scope :not_completed, -> {
-      joins(:batch_job_events).merge(SimpleBatchJob::JobEvent.not_completed)
-    }
-
-    #
     # InstanceMethods
     #
 
@@ -50,7 +42,7 @@ module SimpleBatchJob
     # @return [boolish]
     #
     def completed?
-      batch_job_events.completed.size > 0
+      batch_job_events.exists?(name: :completed)
     end
 
     #
