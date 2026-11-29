@@ -11,6 +11,10 @@
 
 - `JobEvent.latest`, `JobEvent.completed`, `JobEvent.not_completed`, `JobExecution.not_completed` and `JobBase.not_completed` scopes
 
+## [0.1.1]
+
+- fix(simple-batch-job): make SimpleBatchJob#type to unique
+
 ## [0.1.0] - 2025-09-09
 
 - release
