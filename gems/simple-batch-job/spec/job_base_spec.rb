@@ -66,4 +66,26 @@ describe SimpleBatchJob::JobBase do
       assert { job.last_got_event.nil? }
     }
   end
+
+  describe "description length" do
+    it {
+      assert { CompletionTestingJob.new(description: "a" * 255).valid? }
+    }
+
+    it {
+      assert { CompletionTestingJob.new(description: "a" * 256).invalid? }
+    }
+  end
+
+  describe ".sequence= with a name longer than 255 characters" do
+    it {
+      assert { Class.new(SimpleBatchJob::JobBase) { self.sequence = [:"#{"a" * 255}"] }.is_a?(Class) }
+    }
+
+    it {
+      expect {
+        Class.new(SimpleBatchJob::JobBase) { self.sequence = [:"#{"a" * 256}"] }
+      }.to raise_error(SimpleBatchJob::SequenceNameTooLong)
+    }
+  end
 end

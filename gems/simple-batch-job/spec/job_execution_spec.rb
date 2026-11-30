@@ -18,4 +18,24 @@ describe SimpleBatchJob::JobExecution do
       assert { execution.current_event == :second }
     }
   end
+
+  describe "#error! with a process name longer than 255 characters" do
+    let(:execution) { EventOrderTestingJob.create!.executions.create! }
+
+    it {
+      assert { execution.error!(process: "a" * 255, content: "failed").persisted? }
+    }
+
+    it {
+      assert { !execution.error!(process: "a" * 256, content: "failed").persisted? }
+    }
+  end
+
+  describe "#claim_event! with a name longer than 255 characters" do
+    let(:execution) { EventOrderTestingJob.create!.executions.create! }
+
+    it {
+      assert { !execution.claim_event!(name: "a" * 256).persisted? }
+    }
+  end
 end

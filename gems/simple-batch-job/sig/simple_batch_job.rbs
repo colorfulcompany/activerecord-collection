@@ -1,4 +1,5 @@
 module SimpleBatchJob
+  STRING_COLUMN_LIMIT: Integer
 end
 
 module SimpleBatchJob

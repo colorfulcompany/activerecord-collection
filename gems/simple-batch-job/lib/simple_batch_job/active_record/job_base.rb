@@ -16,6 +16,12 @@ module SimpleBatchJob
     alias_method :executions, :batch_job_executions
 
     #
+    # validations
+    #
+
+    validates :description, length: {maximum: STRING_COLUMN_LIMIT}
+
+    #
     # Callbacks
     #
 
@@ -31,8 +37,12 @@ module SimpleBatchJob
       #
       # @param [Array<Symbol>]
       # @param [Array<Symbol>]
+      # @raise [SequenceNameTooLong] when a name exceeds STRING_COLUMN_LIMIT
       #
       def sequence=(seq)
+        too_long = seq.select { |name| name.to_s.length > STRING_COLUMN_LIMIT }
+        raise SequenceNameTooLong, "sequence names must be #{STRING_COLUMN_LIMIT} characters or less: #{too_long.inspect}" if too_long.any?
+
         @_sequence = [:invoked] + seq + [:completed]
       end
 
