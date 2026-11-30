@@ -5,6 +5,8 @@ module SimpleBatchJob
 
   class SequenceNotDefined < Error; end
 
+  class SequenceNameTooLong < Error; end
+
   class InvokingWithoutBlock < Error; end
 
   class ProceedWithoutOperationChunkBlock < Error; end
