@@ -29,6 +29,8 @@ SimpleBatchJob::Tasks.new(verbose: true) # Enable verbose if needed
 2. Run `bundle exec rake simple_batch_job:install`
 3. Run ActiveRecord migrate using the generated migration file
 
+When upgrading the gem, run `simple_batch_job:install` again. It copies only the migrations not yet in `db/migrate`, compared by file name without the timestamp.
+
 #### Database Schema
 
 The library uses four tables:
@@ -56,6 +58,8 @@ The library uses four tables:
 ## Basic Usage
 
 ### 1. Define a Batch Job ActiveRecord Class
+
+Keep the job class name, including any namespace, to 255 characters or fewer. MySQL and MariaDB reject names of 256 characters or more when saving the job.
 
 ```ruby
 class SampleBatch < SimpleBatchJob::JobBase
