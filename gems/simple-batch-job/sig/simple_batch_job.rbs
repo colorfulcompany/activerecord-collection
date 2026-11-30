@@ -25,10 +25,24 @@ module SimpleBatchJob
     def define: () -> untyped
 
     #
+    # Excludes migrations already copied into target_dir, compared by file
+    # name without the timestamp prefix.
+    #
+    # @param [Array<String>] files
+    # @param [String] target_dir
+    # @return [Array<String>]
+    #
+    def pending_files: (untyped files, untyped target_dir) -> untyped
+
+    #
     # @param [Array<String>] files
     # @param [String] target_dir
     # @return [Array<String>]
     #
     def dest_files: (untyped files, untyped target_dir) -> untyped
+
+    private
+
+    def migration_name: (untyped path) -> untyped
   end
 end

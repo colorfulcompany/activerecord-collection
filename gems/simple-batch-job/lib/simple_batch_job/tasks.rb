@@ -24,12 +24,16 @@ module SimpleBatchJob
     def define
       namespace :simple_batch_job do
         tasks = self
-        desc "Copy migration file to your project with current timestamp"
+        desc "Copy migration files not yet in your project with current timestamp"
         task :install do
           source_dir = File.expand_path("../../db/migrate", __dir__)
           target_dir = File.join(Dir.pwd, "db", "migrate")
 
-          files = Dir.glob(File.join(source_dir, "*.rb")).sort
+          files = tasks.pending_files(Dir.glob(File.join(source_dir, "*.rb")).sort, target_dir)
+          if files.empty?
+            puts "[simple_batch_job] migrations are already installed"
+            next
+          end
 
           dests = tasks.dest_files(files, target_dir)
           abort("[ERROR] destination exists: \n" + dests.join("\n")) if dests.any? { |e| File.exist?(e) }
@@ -48,6 +52,19 @@ module SimpleBatchJob
     end
 
     #
+    # Excludes migrations already copied into target_dir, compared by file
+    # name without the timestamp prefix.
+    #
+    # @param [Array<String>] files
+    # @param [String] target_dir
+    # @return [Array<String>]
+    #
+    def pending_files(files, target_dir)
+      installed = Dir.glob(File.join(target_dir, "*.rb")).map { |path| migration_name(path) }
+      files.reject { |src| installed.include?(migration_name(src)) }
+    end
+
+    #
     # @param [Array<String>] files
     # @param [String] target_dir
     # @return [Array<String>]
@@ -56,9 +73,14 @@ module SimpleBatchJob
       start_time = Time.now.strftime("%Y%m%d%H%M%S").to_i
 
       files.map.with_index do |src, i|
-        name = File.basename(src).sub(/^\d+_/, "")
-        File.join(target_dir, "#{start_time + i}_#{name}")
+        File.join(target_dir, "#{start_time + i}_#{migration_name(src)}")
       end
+    end
+
+    private
+
+    def migration_name(path)
+      File.basename(path).sub(/^\d+_/, "")
     end
   end
 end
