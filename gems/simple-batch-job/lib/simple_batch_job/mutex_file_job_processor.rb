@@ -1,7 +1,17 @@
 require "dry/monads"
+require_relative "job_processor"
 
 module SimpleBatchJob
+  #
+  # JobProcessor using file locks.
+  #
+  # Exclusion reaches processes sharing the same base_path (in practice, the same host).
+  # A guard file named job.guardfile is created under base_path while the job is running.
+  #
+  # @see JobProcessor
+  #
   class MutexFileJobProcessor
+    include JobProcessor
     include Dry::Monads[:result]
 
     #

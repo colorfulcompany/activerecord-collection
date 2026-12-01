@@ -1,5 +1,7 @@
 module SimpleBatchJob
   class MutexFileJobProcessor
+    include JobProcessor
+
     @base_path: (String | Pathname | nil)
 
     @job: (SimpleBatchJob::JobBase | nil)

@@ -26,9 +26,16 @@ module SimpleBatchJob
     #   * wrap job operation with processor, and record first and last event
     #   * rescue all exceptions and publish as events and store to ActiveRecord
     #
+    # expected of job_processor (see JobProcessor):
+    #   * lock per job class (identified by job.guardfile) around the whole execution,
+    #     including recording JobExecution and events
+    #   * when the job lock is busy, do not wait for its release; return Failure(String)
+    #     without yielding, so no JobExecution is created (setup may still wait)
+    #   * release the lock even when the block raises
+    #
     # @param [OperationBase] operation - subclass of Operation
     # @param [String] message - start message
-    # @return [Dry::Monads::Result<JobExecution>]
+    # @return [Dry::Monads::Result<JobExecution>] or Failure(String) when the job is busy
     #
     def call(*args, operation:, message: nil, **kwargs)
       @job_processor.call(job: @job) do

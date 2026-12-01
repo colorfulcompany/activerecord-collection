@@ -1,0 +1,20 @@
+module SimpleBatchJob
+  #
+  # Contract of job processors, which wrap job execution with exclusive control.
+  # See SimpleBatchJob::JobProcessor for details.
+  #
+  interface _JobProcessor
+    #
+    # @return [Dry::Monads::Result<untyped>] block's result, or Failure(String) when busy
+    #
+    def call: (job: SimpleBatchJob::JobBase) { (job: SimpleBatchJob::JobBase) -> Dry::Monads::Result[untyped] } -> Dry::Monads::Result[untyped]
+
+    def running?: (job: SimpleBatchJob::JobBase) -> bool
+  end
+
+  module JobProcessor
+    def call: (job: SimpleBatchJob::JobBase) { (job: SimpleBatchJob::JobBase) -> Dry::Monads::Result[untyped] } -> Dry::Monads::Result[untyped]
+
+    def running?: (job: SimpleBatchJob::JobBase) -> bool
+  end
+end

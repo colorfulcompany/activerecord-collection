@@ -1,18 +1,18 @@
 module SimpleBatchJob
   class OperationBase < Dry::Operation
-    self.@_job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped)
+    self.@_job_processor: SimpleBatchJob::_JobProcessor?
 
     @proceeder: (Method | Proc)?
 
     #
     # @param [JobProcessor] job_processor - JobProcessor instance
     #
-    def self.job_processor=: ((SimpleBatchJob::MutexFileJobProcessor | untyped) job_processor) -> void
+    def self.job_processor=: (SimpleBatchJob::_JobProcessor job_processor) -> void
 
     #
     # @return [JobProcessor] job_processor - JobProcessor instance
     #
-    def self.processor: () -> (SimpleBatchJob::MutexFileJobProcessor | untyped)
+    def self.processor: () -> SimpleBatchJob::_JobProcessor?
 
     #
     # @param [JobBase] job_class - subclass of JobBase
@@ -20,16 +20,16 @@ module SimpleBatchJob
     # @param [boolish] reentrant
     # @param [Organizer] organizer - organizer class
     # @param [JobProcessor] job_processor - JobProcessor instance
-    # @return [JobExecution]
+    # @return [Dry::Monads::Result<JobExecution | String>]
     #
-    def self.execute: (*untyped args, job_class: Class[SimpleBatchJob::JobBase], ?message: String?, ?reentrant: bool, ?organizer: Class[SimpleBatchJob::Organizer], ?job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped)?, **untyped kwargs) -> Dry::Monads::Result[SimpleBatchJob::JobExecution]
+    def self.execute: (*untyped args, job_class: Class[SimpleBatchJob::JobBase], ?message: String?, ?reentrant: bool, ?organizer: Class[SimpleBatchJob::Organizer], ?job_processor: SimpleBatchJob::_JobProcessor?, **untyped kwargs) -> Dry::Monads::Result[SimpleBatchJob::JobExecution | String]
 
     #
     # @param [JobBase] job - subclass of JobBase
     # @param [JobProcessor] job_processor
     # @return [boolish]
     #
-    def self.running?: (job_class: Class[SimpleBatchJob::JobBase], ?job_processor: (SimpleBatchJob::MutexFileJobProcessor | untyped)?) -> bool
+    def self.running?: (job_class: Class[SimpleBatchJob::JobBase], ?job_processor: SimpleBatchJob::_JobProcessor?) -> bool
 
     #
     # @param [Method | Proc] proceeder

@@ -1,0 +1,31 @@
+module SimpleBatchJob
+  class RowLockJobProcessor
+    include JobProcessor
+    include Dry::Monads::Result::Mixin
+
+    DEFAULT_NAMESPACE: String
+
+    @connection_class: singleton(ActiveRecord::Base)?
+    @namespace: String?
+
+    class BlockRollback < StandardError
+    end
+
+    def initialize: (?connection_class: singleton(ActiveRecord::Base)?, ?namespace: String?) -> void
+    def namespace: () -> String
+    def lock_key: (job: SimpleBatchJob::JobBase) -> String
+
+    def call: (job: SimpleBatchJob::JobBase) { (job: SimpleBatchJob::JobBase) -> Dry::Monads::Result[untyped] } -> Dry::Monads::Result[untyped]
+    def running?: (job: SimpleBatchJob::JobBase) -> bool
+
+    private
+
+    def with_lock: [T] (job: SimpleBatchJob::JobBase, busy: T, create_row: bool) { () -> T } -> T
+    def postgresql?: (untyped connection) -> bool
+    def verify_supported_adapter!: (untyped connection) -> void
+    def verify_dedicated_connection!: (untyped pool, untyped connection) -> void
+    def checkin_if_managed: (untyped pool, untyped connection) -> void
+    def ensure_lock_row!: (untyped connection, String table, String column, String key) -> void
+    def insert_mysql_lock_row!: (untyped connection, String table, String column, String key, String query) -> void
+  end
+end
