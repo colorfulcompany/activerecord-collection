@@ -191,13 +191,12 @@ describe SimpleBatchJob::RowLockJobProcessor, :without_db_transaction do
         end
       end
 
-      context "while a job runs with an explicit row lock" do
-        it "exposes its execution record and blocks another run" do
-          row_lock = described_class.new
+      context "while a job runs with the default processor" do
+        it "exposes its execution record and shares the lock with explicit row locking" do
           ready = Queue.new
           release = Queue.new
           worker = Thread.new do
-            RowLockTestingOperation.execute(job_class: RowLockTestingJob, job_processor: row_lock, ready: ready, release: release)
+            RowLockTestingOperation.execute(job_class: RowLockTestingJob, ready: ready, release: release)
           ensure
             ActiveRecord::Base.connection_pool.release_connection
           end
@@ -208,9 +207,11 @@ describe SimpleBatchJob::RowLockJobProcessor, :without_db_transaction do
           assert { running_job.executions.count == 1 }
           assert { running_job.executions.first.events.pluck(:name) == ["invoked"] }
 
-          assert { RowLockTestingOperation.running?(job_class: RowLockTestingJob, job_processor: row_lock) == true }
+          assert { RowLockTestingOperation.running?(job_class: RowLockTestingJob) == true }
+          explicit = described_class.new
+          assert { RowLockTestingOperation.running?(job_class: RowLockTestingJob, job_processor: explicit) == true }
           result = Timeout.timeout(2) do
-            RowLockTestingOperation.execute(job_class: RowLockTestingJob, job_processor: row_lock, ready: ready, release: release)
+            RowLockTestingOperation.execute(job_class: RowLockTestingJob, ready: ready, release: release)
           end
           assert { result.failure? }
 

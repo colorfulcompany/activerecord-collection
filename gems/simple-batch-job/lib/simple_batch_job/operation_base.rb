@@ -27,7 +27,7 @@ module SimpleBatchJob
       # @param [boolish] reentrant
       # @param [Organizer] organizer - organizer class
       # @param [JobProcessor] job_processor - JobProcessor instance
-      # @return [JobExecution]
+      # @return [Dry::Monads::Result<JobExecution | String>]
       #
       def execute(
         *args,
@@ -38,7 +38,7 @@ module SimpleBatchJob
         job_processor: nil,
         **kwargs
       )
-        job_processor ||= processor || MutexFileJobProcessor.new
+        job_processor ||= processor || default_job_processor(job_class)
         org = organizer.new(job_class: job_class, job_processor: job_processor, reentrant: reentrant)
         org.call(*args, operation: self, message: message, **kwargs)
       end
@@ -49,8 +49,20 @@ module SimpleBatchJob
       # @return [boolish]
       #
       def running?(job_class:, job_processor: nil)
-        job_processor ||= processor || MutexFileJobProcessor.new
+        job_processor ||= processor || default_job_processor(job_class)
         job_processor.running?(job: job_class.create_or_find_by(type: job_class.to_s))
+      end
+
+      private
+
+      def default_job_processor(job_class)
+        # Choose from the job model's pool, not the application's primary pool.
+        case job_class.connection_pool.with_connection(&:adapter_name)
+        when "PostgreSQL", "Mysql2", "Trilogy"
+          RowLockJobProcessor.new
+        else
+          MutexFileJobProcessor.new
+        end
       end
     end
 
