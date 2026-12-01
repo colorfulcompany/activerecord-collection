@@ -27,24 +27,21 @@ SimpleBatchJob::Tasks.new(verbose: true) # Enable verbose if needed
 ```
 
 2. Run `bundle exec rake simple_batch_job:install`
-3. Run ActiveRecord migrate using the generated migration file
-
-When upgrading the gem, run `simple_batch_job:install` again. It copies only the migrations not yet in `db/migrate`, compared by file name without the timestamp.
+3. Run the generated migrations with ActiveRecord.
 
 #### Database Schema
-
-The library uses four tables:
 
 - `simple_batch_jobs`: Stores batch job types
 - `simple_batch_job_executions`: Stores execution records
 - `simple_batch_job_events`: Stores events for each step
 - `simple_batch_job_errors`: Stores detailed error info on failure
+- `simple_batch_job_locks`: Stores lock keys for `RowLockJobProcessor`
 
 ### Supported Databases
 
 The persistence layer is tested with SQLite, PostgreSQL 17, MySQL 8.4 and MariaDB 11.4. Install the ActiveRecord adapter for the database used by your application.
 
-Concurrency control remains file-based through `MutexFileJobProcessor`; using a different database does not add database-backed or cross-host locking.
+See [Exclusive Control Across Multiple Hosts](#exclusive-control-across-multiple-hosts) for the default lock processor and how to override it.
 
 ## Features
 
@@ -57,9 +54,8 @@ Concurrency control remains file-based through `MutexFileJobProcessor`; using a 
    - Define batch processing based on Dry::Operation
    - Manage progress step by step
 
-3. **Concurrent execution control with MutexFileJobProcessor**
-   - Exclusive control using file locks, not database locks
-   - Coordinates processes that share the lock files
+3. **Concurrent execution control**
+   - Database locks on supported servers and file locks on SQLite
 
 ## Basic Usage
 
@@ -115,6 +111,22 @@ end
 ```
 
 ## Advanced Features
+
+### Exclusive Control Across Multiple Hosts
+
+By default, jobs on PostgreSQL, MySQL, or MariaDB use `RowLockJobProcessor` to coordinate workers that share the job's database. MySQL and MariaDB require an InnoDB lock table. Jobs on SQLite use `MutexFileJobProcessor`.
+
+Row locks require PostgreSQL 9.5+, MySQL 8.0.1+, or MariaDB 10.6+. Size the job's connection pool for its normal database work plus one connection per running job and spare connections for lock checks.
+
+An explicitly configured `RowLockJobProcessor.new` also uses the job model's connection pool. Pass `connection_class:` to use a different pool for locking.
+
+To use file locks instead, even with a database server, configure the operation explicitly:
+
+```ruby
+SampleOperation.job_processor = SimpleBatchJob::MutexFileJobProcessor.new
+```
+
+Outside Rails, pass `base_path:` when configuring `MutexFileJobProcessor`. Use the same lock processor on all workers that handle the same job. Row-lock workers must share the lock table, namespace, and job `guardfile`; file-lock workers must share the lock files.
 
 ### Reentrant Execution
 

@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Added
+
+- `RowLockJobProcessor` for cross-host job exclusion on PostgreSQL, MySQL, and MariaDB. It is the default on those adapters; SQLite retains the file-lock default. An explicit processor overrides the default.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
