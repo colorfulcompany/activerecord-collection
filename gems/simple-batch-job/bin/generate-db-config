@@ -1,0 +1,46 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Writes db/config.yml for one database. The output depends only on the
+# argument, so running it again produces the same file.
+#
+#   bin/generate-db-config [sqlite|postgresql|mysql|mariadb]
+
+require "erb"
+
+SQLITE = {adapter: "sqlite3"}.freeze
+POSTGRESQL = {adapter: "postgresql", host: "127.0.0.1", username: "postgres"}.freeze
+MYSQL_FAMILY = {adapter: "trilogy", host: "127.0.0.1", username: "root"}.freeze
+
+VALUES = {
+  "sqlite" => SQLITE,
+  "postgresql" => POSTGRESQL.merge(port: 55432),
+  "mysql" => MYSQL_FAMILY.merge(port: 33066),
+  "mariadb" => MYSQL_FAMILY.merge(port: 33067)
+}.freeze
+
+if ARGV.size > 1 || (ARGV.any? && !VALUES.key?(ARGV.first))
+  warn "Usage: #{$PROGRAM_NAME} [#{VALUES.keys.join("|")}]"
+  exit 2
+end
+
+db = VALUES.fetch(ARGV.first || "sqlite")
+config = ERB.new(DATA.read, trim_mode: "-").result(binding)
+File.write(File.expand_path("../db/config.yml", __dir__), config)
+
+__END__
+<%- %w[development test].each do |env| -%>
+<%= env %>:
+  adapter: <%= db[:adapter] %>
+<%- if db[:adapter] == "sqlite3" -%>
+  database: db/<%= env %>.sqlite3
+<%- else -%>
+  host: <%= db[:host] %>
+  port: <%= db[:port] %>
+  username: <%= db[:username] %>
+<%- if db[:password] -%>
+  password: <%= db[:password] %>
+<%- end -%>
+  database: simple_batch_job_<%= env %>
+<%- end -%>
+<%- end -%>

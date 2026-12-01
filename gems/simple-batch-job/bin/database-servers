@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Start or stop disposable PostgreSQL, MySQL and MariaDB servers for running
+# the specs locally. Data lives under tmp/database-servers and is removed on
+# stop.
+#
+# Sockets go under /tmp because macOS limits socket paths to 104 bytes.
+#
+# Server binaries are looked up from PG_BIN, MYSQL_BIN and MARIADB_BIN, or
+# from Homebrew's postgresql@17, mysql@8.4 and mariadb@11.4.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+base="$root/tmp/database-servers"
+
+PG_PORT="${PG_PORT:-55432}"
+MYSQL_PORT="${MYSQL_PORT:-33066}"
+MARIADB_PORT="${MARIADB_PORT:-33067}"
+
+bin_dir() {
+  local override="$1" formula="$2"
+  if [ -n "$override" ]; then
+    echo "$override"
+  elif command -v brew >/dev/null 2>&1; then
+    echo "$(brew --prefix "$formula")/bin"
+  else
+    echo "Set ${3} to the directory containing the server binaries." >&2
+    exit 1
+  fi
+}
+
+wait_for() {
+  local name="$1"
+  shift
+  for _ in $(seq 1 60); do
+    if "$@" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "$name did not become ready. See $base/$name.log" >&2
+  exit 1
+}
+
+start_postgres() {
+  local bin data="$base/postgres"
+  bin="$(bin_dir "${PG_BIN:-}" postgresql@17 PG_BIN)"
+  "$bin/initdb" -D "$data" -U postgres --auth=trust >"$base/postgres.log" 2>&1
+  "$bin/pg_ctl" -D "$data" -l "$base/postgres.log" -w \
+    -o "-p $PG_PORT -c listen_addresses=127.0.0.1 -c unix_socket_directories=''" start >/dev/null
+}
+
+start_mysql() {
+  local bin data="$base/mysql"
+  bin="$(bin_dir "${MYSQL_BIN:-}" mysql@8.4 MYSQL_BIN)"
+  "$bin/mysqld" --no-defaults --initialize-insecure --datadir="$data" >"$base/mysql.log" 2>&1
+  nohup "$bin/mysqld" --no-defaults --datadir="$data" --port="$MYSQL_PORT" \
+    --bind-address=127.0.0.1 --socket="/tmp/sbj-mysql-$MYSQL_PORT.sock" --mysqlx=OFF \
+    --pid-file="$base/mysql.pid" >>"$base/mysql.log" 2>&1 &
+  wait_for mysql "$bin/mysqladmin" --no-defaults -h 127.0.0.1 -P "$MYSQL_PORT" -u root ping
+}
+
+start_mariadb() {
+  local bin data="$base/mariadb"
+  bin="$(bin_dir "${MARIADB_BIN:-}" mariadb@11.4 MARIADB_BIN)"
+  "$bin/mariadb-install-db" --no-defaults --datadir="$data" \
+    --auth-root-authentication-method=normal >"$base/mariadb.log" 2>&1
+  nohup "$bin/mariadbd" --no-defaults --datadir="$data" --port="$MARIADB_PORT" \
+    --bind-address=127.0.0.1 --socket="/tmp/sbj-mariadb-$MARIADB_PORT.sock" \
+    --pid-file="$base/mariadb.pid" >>"$base/mariadb.log" 2>&1 &
+  wait_for mariadb "$bin/mariadb-admin" --no-defaults -h 127.0.0.1 -P "$MARIADB_PORT" -u root ping
+}
+
+stop_by_pid_file() {
+  local pid_file="$1"
+  [ -f "$pid_file" ] || return 0
+  local pid
+  pid="$(cat "$pid_file")"
+  kill "$pid" 2>/dev/null || return 0
+  for _ in $(seq 1 60); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 0.5
+  done
+  echo "Process $pid from $pid_file did not stop." >&2
+  return 1
+}
+
+case "${1:-}" in
+  start)
+    if [ -e "$base" ]; then
+      echo "$base already exists. Run '$0 stop' first." >&2
+      exit 1
+    fi
+    mkdir -p "$base"
+    start_postgres
+    start_mysql
+    start_mariadb
+    echo "Run the specs with: bundle exec rake spec:db:all"
+    ;;
+  stop)
+    [ -e "$base" ] || exit 0
+    if [ -f "$base/postgres/postmaster.pid" ]; then
+      "$(bin_dir "${PG_BIN:-}" postgresql@17 PG_BIN)/pg_ctl" -D "$base/postgres" -m fast -w stop >/dev/null
+    fi
+    stop_by_pid_file "$base/mysql.pid"
+    stop_by_pid_file "$base/mariadb.pid"
+    rm -rf "$base"
+    ;;
+  *)
+    echo "Usage: $0 start|stop" >&2
+    exit 1
+    ;;
+esac

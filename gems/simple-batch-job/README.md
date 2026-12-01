@@ -40,6 +40,12 @@ The library uses four tables:
 - `simple_batch_job_events`: Stores events for each step
 - `simple_batch_job_errors`: Stores detailed error info on failure
 
+### Supported Databases
+
+The persistence layer is tested with SQLite, PostgreSQL 17, MySQL 8.4 and MariaDB 11.4. Install the ActiveRecord adapter for the database used by your application.
+
+Concurrency control remains file-based through `MutexFileJobProcessor`; using a different database does not add database-backed or cross-host locking.
+
 ## Features
 
 1. **Store batch job types and execution records in DB**
@@ -52,8 +58,8 @@ The library uses four tables:
    - Manage progress step by step
 
 3. **Concurrent execution control with MutexFileJobProcessor**
-   - Exclusive control using file locks
-   - Prevents duplicate access to the same resource
+   - Exclusive control using file locks, not database locks
+   - Coordinates processes that share the lock files
 
 ## Basic Usage
 
@@ -201,4 +207,12 @@ ActiveSupport::Notifications.subscribe("simple_batch_job.exception") do |ex|
   ..
 end
 result = SampleOperation.execute(job_class: SampleBatch, data: data)
+```
+
+## Development
+
+See [TESTING.md](TESTING.md) for the database test workflow. SQLite is the default:
+
+```sh
+bundle exec rake spec
 ```

@@ -15,6 +15,8 @@ group :development do
 end
 
 group :development, :test do
+  gem "pg", "~> 1.5"
+  gem "trilogy", "~> 2.9"
   gem "rspec", "~> 3.13"
   gem "rspec-power_assert", "~> 1.2"
 end
