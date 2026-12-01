@@ -12,4 +12,8 @@ module SimpleBatchJob
   class ProceedWithoutOperationChunkBlock < Error; end
 
   class BasePathNotSpecified < Error; end
+
+  class UnsupportedAdapter < Error; end
+
+  class UnsafeLockConnection < Error; end
 end

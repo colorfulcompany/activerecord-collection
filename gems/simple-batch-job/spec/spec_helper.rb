@@ -16,10 +16,14 @@ RSpec.configure do |config|
   config.before(:suite) do
     load File.expand_path("../../db/schema.rb", __FILE__)
   end
-  config.before(:each) do
+  config.before(:each) do |example|
+    next if example.metadata[:without_db_transaction]
+
     ActiveRecord::Base.connection.begin_transaction(joinable: false)
   end
-  config.after(:each) do
+  config.after(:each) do |example|
+    next if example.metadata[:without_db_transaction]
+
     ActiveRecord::Base.connection.rollback_transaction
   end
 end

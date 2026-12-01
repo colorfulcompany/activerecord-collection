@@ -1,5 +1,6 @@
 require "spec_helper"
 require "timeout"
+require "tmpdir"
 
 class TestingBatchJob < SimpleBatchJob::JobBase
   self.sequence = [:abc, :def]
@@ -103,6 +104,62 @@ class TestingSlowOperation < TestingOperation
     proceed! do
       sleep 2
       step Success(true)
+    end
+  end
+end
+
+describe SimpleBatchJob::OperationBase do
+  describe "job processor selection" do
+    let(:operation) { Class.new(described_class) }
+    let(:job) { TestingBatchJob.create! }
+    let(:file_processor) { SimpleBatchJob::MutexFileJobProcessor.new(base_path: @lock_dir) }
+
+    around do |example|
+      Dir.mktmpdir do |dir|
+        @lock_dir = Pathname.new(dir)
+        example.run
+      end
+    end
+
+    context "when the call overrides the operation's setting" do
+      it "uses the per-call lock for execution and status checks" do
+        operation.job_processor = SimpleBatchJob::MutexFileJobProcessor.new(base_path: @lock_dir / "configured")
+
+        file_processor.call(job: job) do
+          assert { operation.running?(job_class: TestingBatchJob) == false }
+          assert { operation.running?(job_class: TestingBatchJob, job_processor: file_processor) == true }
+          result = operation.execute(job_class: TestingBatchJob, job_processor: file_processor)
+          assert { result.failure? }
+          assert { job.executions.empty? }
+        end
+      end
+    end
+
+    context "when only the operation is configured" do
+      it "uses the configured file lock for execution and status checks" do
+        operation.job_processor = file_processor
+
+        file_processor.call(job: job) do
+          assert { operation.running?(job_class: TestingBatchJob) == true }
+          result = operation.execute(job_class: TestingBatchJob)
+          assert { result.failure? }
+          assert { job.executions.empty? }
+        end
+      end
+    end
+
+    context "on SQLite without an explicit processor", if: ActiveRecord::Base.connection_db_config.adapter == "sqlite3" do
+      it "uses the default file lock for execution and status checks" do
+        stub_const("Rails", double(root: @lock_dir))
+        file_lock = SimpleBatchJob::MutexFileJobProcessor.new(base_path: @lock_dir / "storage/lock_files")
+
+        file_lock.call(job: job) do
+          assert { operation.running?(job_class: TestingBatchJob) == true }
+          result = operation.execute(job_class: TestingBatchJob)
+          assert { result.failure? }
+          assert { job.executions.empty? }
+        end
+      end
     end
   end
 end
