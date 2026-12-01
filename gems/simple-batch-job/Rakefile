@@ -1,12 +1,55 @@
 # frozen_string_literal: true
 
+DATABASES = %w[sqlite postgresql mysql mariadb].freeze
+
+def generate_db_config(db)
+  sh FileUtils::RUBY, File.expand_path("bin/generate-db-config", __dir__), db, verbose: false
+end
+
+# standalone_migrations raises while loading when db/config.yml is missing.
+generate_db_config("sqlite") unless File.exist?(File.expand_path("db/config.yml", __dir__))
+
 require "bundler/gem_tasks"
-require "rspec/core/rake_task"
 require "standard/rake"
 require "standalone_migrations"
 
-RSpec::Core::RakeTask.new(:spec)
-
 StandaloneMigrations::Tasks.load_tasks
+
+desc "Run specs on SQLite"
+task spec: "spec:db:sqlite"
+
+namespace :spec do
+  namespace :db do
+    DATABASES.each do |db|
+      desc "Run specs on #{db}"
+      task db do
+        generate_db_config(db)
+        # Rake has already read db/config.yml, so the switched database is
+        # prepared and tested in child processes.
+        rm_f "db/schema.rb"
+        sh({"RAILS_ENV" => "test"}, FileUtils::RUBY, "-S", "rake", "db:create", "db:migrate")
+        sh({"ENV" => "test"}, FileUtils::RUBY, "-S", "rspec")
+      ensure
+        unless db == "sqlite"
+          # The dump describes the other database; do not let SQLite runs load it.
+          rm_f "db/schema.rb", verbose: false
+          generate_db_config("sqlite")
+        end
+      end
+    end
+
+    desc "Run specs on every database in turn"
+    task :all do
+      failed = DATABASES.reject do |db|
+        Rake::Task["spec:db:#{db}"].invoke
+        true
+      rescue RuntimeError => e
+        warn "spec:db:#{db} failed: #{e.message}"
+        false
+      end
+      abort "Failed databases: #{failed.join(", ")}" unless failed.empty?
+    end
+  end
+end
 
 task default: %i[spec standard]

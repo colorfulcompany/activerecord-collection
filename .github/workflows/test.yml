@@ -20,8 +20,6 @@ jobs:
     defaults:
       run:
         working-directory: gems/simple-batch-job
-    env:
-      RAILS_ENV: test
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
@@ -29,12 +27,8 @@ jobs:
           ruby-version: ${{ matrix.ruby-version }}
           bundler-cache: true
           working-directory: gems/simple-batch-job
-      - name: Prepare SQLite test database
-        run: |
-          printf 'test:\n  adapter: sqlite3\n  database: db/test.sqlite3\n' > db/config.yml
-          bundle exec rake db:migrate
       - name: Spec
-        run: bundle exec rspec
+        run: bundle exec rake spec:db:sqlite
       - name: Lint
         if: success() || failure()
         run: bundle exec standardrb

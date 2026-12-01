@@ -202,3 +202,11 @@ ActiveSupport::Notifications.subscribe("simple_batch_job.exception") do |ex|
 end
 result = SampleOperation.execute(job_class: SampleBatch, data: data)
 ```
+
+## Development
+
+See [TESTING.md](TESTING.md) for the database test workflow. SQLite is the default:
+
+```sh
+bundle exec rake spec
+```
