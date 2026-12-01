@@ -1,13 +1,18 @@
-## [Unreleased]
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- Support SQLite, PostgreSQL, MySQL and MariaDB for job persistence. CI verifies PostgreSQL 17, MySQL 8.4 and MariaDB 11.4 alongside SQLite. Concurrency control remains file-based with `MutexFileJobProcessor`; database support does not add DB-backed or cross-host locking
+- Add local and CI workflows for running the specs against all supported databases
+
+### Changed
+
+- Names in `sequence`, `JobEvent#name`, `JobError#process` and `JobBase#description` are limited to 255 characters on every database, matching `varchar(255)` on MySQL / MariaDB. `sequence=` raises `SimpleBatchJob::SequenceNameTooLong` when the job class is defined, before any execution; the others fail validation on save
 
 ### Fixed
 
 - Add a migration that changes `simple_batch_job_errors.content` and `simple_batch_job_events.message` to `text` (MySQL / MariaDB: `MEDIUMTEXT`), and `created_at` on executions, events and errors to datetime precision 6. On MySQL / MariaDB these were `varchar(255)`, which rejected long error content such as backtraces, and second-precision `DATETIME`. Run `simple_batch_job:install` and migrate to apply it
 - `simple_batch_job:install` copies only migrations not yet in `db/migrate` instead of copying every migration again
-
-### Changed
-
-- Names in `sequence`, `JobEvent#name`, `JobError#process` and `JobBase#description` are limited to 255 characters on every database, matching `varchar(255)` on MySQL / MariaDB. `sequence=` raises `SimpleBatchJob::SequenceNameTooLong` when the job class is defined, before any execution; the others fail validation on save
 
 ## [0.1.2] - 2026-11-30
 
