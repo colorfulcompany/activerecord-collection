@@ -57,6 +57,16 @@ describe SimpleBatchJob::JobBase do
     }
   end
 
+  describe "when the latest execution of the job has no events" do
+    before {
+      run(job, [])
+    }
+
+    it {
+      assert { job.last_got_event.nil? }
+    }
+  end
+
   describe "when the job has never been executed" do
     it {
       assert { !job.incompleted? }

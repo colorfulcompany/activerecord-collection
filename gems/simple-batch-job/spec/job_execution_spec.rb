@@ -19,6 +19,14 @@ describe SimpleBatchJob::JobExecution do
     }
   end
 
+  describe "#current_event without any events" do
+    let(:execution) { EventOrderTestingJob.create!.executions.create! }
+
+    it {
+      assert { execution.current_event.nil? }
+    }
+  end
+
   describe "#error! with a process name longer than 255 characters" do
     let(:execution) { EventOrderTestingJob.create!.executions.create! }
 
