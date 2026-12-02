@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Fixed
+
+- `JobExecution#current_event` returns nil instead of raising `NoMethodError` when the execution has no events. Previously, if the latest execution of a job had no events (e.g. the process died before recording `invoked`), `JobBase#last_got_event` raised and every later `Organizer.new` for that job failed
+
 ## [0.2.1] - 2026-12-01
 
 ### Added

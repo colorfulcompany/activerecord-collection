@@ -32,10 +32,10 @@ module SimpleBatchJob
     end
 
     #
-    # @return [Symbol]
+    # @return [Symbol, nil] nil when no event has been recorded
     #
     def current_event
-      batch_job_events.order(created_at: :desc, id: :desc).limit(1).first.name&.to_sym
+      batch_job_events.order(created_at: :desc, id: :desc).limit(1).first&.name&.to_sym
     end
 
     #
