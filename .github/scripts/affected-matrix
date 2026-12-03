@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Build the Test workflow matrix from Moon projects affected between two commits.
+#
+# Usage: affected-matrix <base> <head>
+#
+# Prints `has-projects=<true|false>` and `matrix=<json>` lines. When
+# GITHUB_OUTPUT is set, they are appended there as step outputs instead.
+set -euo pipefail
+
+if [[ $# -ne 2 ]]; then
+  echo "Usage: $0 <base> <head>" >&2
+  exit 2
+fi
+
+base=$1
+head=$2
+all_projects=$(moon query projects)
+
+# New branches, force pushes and unknown bases cannot be diffed safely.
+if [[ "$base" =~ ^0+$ ]] ||
+  ! git cat-file -e "${base}^{commit}" 2>/dev/null ||
+  ! git merge-base --is-ancestor "$base" "$head"; then
+  echo "::notice::Cannot diff against '${base}'; running all projects." >&2
+  affected_projects=$(jq -c '[.projects[].id]' <<< "$all_projects")
+else
+  affected_projects=$(MOON_HEAD="$head" moon query tasks --affected="$base" | jq -c '[.tasks | keys[]]')
+fi
+
+matrix=$(jq -cn \
+  --argjson affected "$affected_projects" \
+  --argjson projects "$all_projects" '
+  def fail($project; $message): error("Project \($project.id) \($message)");
+
+  [
+    $projects.projects[]
+    | select(.id as $id | $affected | index($id))
+    | . as $project
+    | $project.config.project.metadata as $meta
+    | $project.config.tasks as $tasks
+    | ($meta.rubyVersions // fail($project; "must define project.rubyVersions in moon.yml")) as $versions
+    | if ($versions | type) != "array" or ($versions | length) == 0 then
+        fail($project; "must define a non-empty project.rubyVersions array")
+      elif any($versions[]; type != "string") then
+        fail($project; "project.rubyVersions must contain strings")
+      elif ($tasks | has("spec") and has("lint")) | not then
+        fail($project; "must define spec and lint Moon tasks")
+      elif $meta.allDatabasesRuby != null and ($versions | index($meta.allDatabasesRuby)) == null then
+        fail($project; "project.allDatabasesRuby must be listed in project.rubyVersions")
+      elif $meta.allDatabasesRuby != null and ($tasks | has("spec-all-databases") | not) then
+        fail($project; "defines project.allDatabasesRuby but has no spec-all-databases Moon task")
+      else
+        .
+      end
+    | $versions[] as $rubyVersion
+    | {
+        project: $project.id,
+        source: $project.source,
+        rubyVersion: $rubyVersion,
+        allDatabases: ($rubyVersion == $meta.allDatabasesRuby)
+      }
+  ]')
+
+echo "Affected matrix: $matrix" >&2
+has_projects=$(jq -r 'length > 0' <<< "$matrix")
+# GitHub Actions rejects an empty matrix even when the job is skipped.
+matrix=$(jq -c '{include: (if length == 0 then [{project: "none", source: ".", rubyVersion: "none", allDatabases: false}] else . end)}' <<< "$matrix")
+
+{
+  echo "has-projects=$has_projects"
+  echo "matrix=$matrix"
+} >> "${GITHUB_OUTPUT:-/dev/stdout}"

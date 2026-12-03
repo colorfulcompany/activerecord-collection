@@ -2,10 +2,18 @@
 *.bak
 .DS_Store
 
+#
+# Bundler
+#
+
 Gemfile.lock
 
 /db/*
 !/db/migrate
+
+#
+# temporary artifacts
+#
 
 /.bundle/
 /.yardoc
@@ -17,3 +25,11 @@ Gemfile.lock
 /tmp/
 /spec/tmp/
 /vendor/
+
+/.moon/cache/
+
+#
+# for specific tools
+#
+
+/.agents/
