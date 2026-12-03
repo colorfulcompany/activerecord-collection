@@ -1,0 +1,5 @@
+implicitInputs:
+  - '/.prototools'
+  - '/.moon/workspace.yml'
+  - '/.moon/tasks/**/*.yml'
+  - '/.github/workflows/test.yml'

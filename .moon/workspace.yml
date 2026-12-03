@@ -1,0 +1,5 @@
+projects:
+  - 'gems/*/moon.yml'
+
+vcs:
+  defaultBranch: 'main'
