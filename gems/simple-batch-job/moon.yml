@@ -4,6 +4,8 @@ layer: library
 project:
   title: simple-batch-job
   description: ActiveRecord-backed batch job processing.
+  rubyVersions: ['3.1', '3.2', '3.3', '3.4', '4.0']
+  allDatabasesRuby: '3.4'
 
 tasks:
   bundle:
@@ -31,6 +33,6 @@ tasks:
       cache: false
       mutex: 'simple-batch-job-test-db'
       # Requires PostgreSQL, MySQL and MariaDB. Keep Moon from selecting it in
-      # CI jobs without those services; the all-databases job in
+      # CI jobs without those services; the all-databases step in
       # .github/workflows/test.yml runs it with --ignore-ci-checks.
       runInCI: false

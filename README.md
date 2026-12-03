@@ -22,16 +22,25 @@ or Rake spec invocations in the same checkout.
 
 The GitHub Actions [Test workflow](.github/workflows/test.yml) runs on pushes to
 `main`, `pull-req/**` and `hotfix/**`. Its `affected` job checks out the full
-history and asks Moon which projects changed between the previous push
-(`github.event.before`) and the pushed commit. Changes to shared configuration
-(`.prototools`, `.moon/` or the Test workflow) affect every project. When the
-base cannot be diffed (a new branch, a force push or a missing commit), every
-project runs. Unaffected project jobs are skipped, including their Ruby setup
-and database services.
+history and runs [`.github/scripts/affected-matrix`](.github/scripts/affected-matrix)
+to build the test matrix for the changes between the previous push
+(`github.event.before`) and the pushed commit. From the repository root,
+run it locally with the base and head commit SHAs:
 
-The workflow currently tests `simple-batch-job` on Ruby 3.1–4.0 and runs its
-`spec` and `lint` Moon tasks for each version. A separate Ruby 3.4 job runs the
-all-databases spec with PostgreSQL, MySQL and MariaDB services.
+```sh
+.github/scripts/affected-matrix "$base" "$head"
+```
+
+Changes to shared configuration (`.prototools`, `.moon/`, the Test workflow
+or the matrix script) affect every project. When the base cannot be diffed
+(a new branch, a force push or a missing commit), every project runs.
+Unaffected projects do not start test jobs or database services.
+
+Each project's `moon.yml` defines `project.rubyVersions` for the Ruby versions
+that run `spec` and `lint`. Projects can also set `project.allDatabasesRuby`
+to one of those versions and define a `spec-all-databases` task. Every matrix
+job starts the PostgreSQL, MySQL and MariaDB services, but the all-databases
+step only runs for the configured Ruby version.
 
 The all-databases task has `runInCI: false` so Moon does not select it
 automatically. The workflow explicitly runs it with

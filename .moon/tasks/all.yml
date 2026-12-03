@@ -3,3 +3,4 @@ implicitInputs:
   - '/.moon/workspace.yml'
   - '/.moon/tasks/**/*.yml'
   - '/.github/workflows/test.yml'
+  - '/.github/scripts/affected-matrix'
